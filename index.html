@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Logístico | Monitoramento de Entregas</title>
+  <!-- Fonte mais expressiva -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f7f3ef;
+      --card-bg: #fffbf5;
+      --text: #2d2a26;
+      --text-soft: #5f5b57;
+      --accent: #c44f34;
+      --accent-light: #fbe9e3;
+      --warning: #d97706;
+      --warning-bg: #fff7ed;
+      --info: #2563eb;
+      --info-bg: #eff6ff;
+      --success: #0d9488;
+      --success-bg: #f0fdfa;
+      --border: #e2ddd6;
+      --shadow: 0 6px 18px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.03);
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.5rem 1rem 2rem;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(105deg, #f4eae1 0%, #fdf6f0 100%);
+      padding: 1.75rem 2rem;
+      border-radius: var(--radius);
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 0.2rem;
+    }
+
+    .topbar h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #1f1b17;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      color: var(--text-soft);
+      font-size: 0.95rem;
+      max-width: 450px;
+    }
+
+    .status-card {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: white;
+      padding: 0.75rem 1.25rem;
+      border-radius: 50px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+      border: 1px solid var(--border);
+    }
+
+    .pulse {
+      width: 12px;
+      height: 12px;
+      background: #16a34a;
+      border-radius: 50%;
+      box-shadow: 0 0 0 0 rgba(22,163,74,0.6);
+      animation: pulse-animation 1.8s infinite;
+      display: inline-block;
+    }
+
+    @keyframes pulse-animation {
+      0% { box-shadow: 0 0 0 0 rgba(22,163,74,0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(22,163,74,0); }
+      100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); }
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .filter-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    select, input[type="search"] {
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      background: white;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+      transition: all 0.2s;
+      min-width: 140px;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+
+    .btn {
+      background: white;
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.5rem;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #faf7f4;
+      transition: all 0.2s;
+      font-family: inherit;
+      height: fit-content;
+      margin-bottom: 2px;
+    }
+
+    .btn:hover {
+      background: var(--accent-light);
+      border-color: var(--accent);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .kpi {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .kpi.neutral {
+      background: #f5f2ef;
+    }
+
+    .kpi.warning {
+      background: var(--warning-bg);
+      border-left: 4px solid var(--warning);
+    }
+
+    .kpi.info {
+      background: var(--info-bg);
+      border-left: 4px solid var(--info);
+    }
+
+    .kpi.success {
+      background: var(--success-bg);
+      border-left: 4px solid var(--success);
+    }
+
+    .kpi span {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--text-soft);
+      letter-spacing: 0.4px;
+    }
+
+    .kpi strong {
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .kpi small {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+    }
+
+    .grid.two-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 800px) {
+      .grid.two-columns {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-title h2 {
+      font-size: 1.25rem;
+      font-weight: 650;
+      color: #1f1b17;
+    }
+
+    .section-title p {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      margin-top: 0.1rem;
+    }
+
+    .badge {
+      background: #ede6dc;
+      color: #5e503a;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .badge.red {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    canvas {
+      max-height: 280px;
+    }
+
+    .empty-chart {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 180px;
+      color: var(--text-soft);
+      font-style: italic;
+      background: #f9f6f2;
+      border-radius: 12px;
+      margin-top: 1rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .ranking-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #faf7f4;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .ranking-item .info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ranking-item .id {
+      font-weight: 700;
+    }
+
+    .ranking-item .meta {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+    }
+
+    .atraso-dias {
+      background: var(--accent-light);
+      color: #b13e25;
+      font-weight: 700;
+      padding: 0.2rem 0.8rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+    }
+
+    .alerts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .alert-item {
+      background: #fef7ed;
+      border-left: 5px solid var(--warning);
+      padding: 0.75rem 1rem;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.9rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+
+    .alert-item strong {
+      color: var(--warning);
+    }
+
+    .table-card {
+      overflow: hidden;
+    }
+
+    .table-title {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 0.7rem 0.5rem;
+      background: #f5f2ef;
+      font-weight: 700;
+      color: #4a4641;
+      cursor: pointer;
+      user-select: none;
+      border-radius: 6px 6px 0 0;
+      white-space: nowrap;
+    }
+
+    th:hover {
+      background: #ece7e1;
+    }
+
+    td {
+      padding: 0.65rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:hover {
+      background: #fdf9f5;
+    }
+
+    .sort-indicator::after {
+      content: ' ↕';
+      font-size: 0.8rem;
+      color: #a8a29a;
+    }
+
+    .status-badge {
+      font-weight: 600;
+      padding: 0.15rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+    }
+
+    .status-atrasada {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .status-no-prazo {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .prioridade-alta {
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 2.5rem;
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">📦 Monitoramento inteligente</p>
+      <h1>Dashboard Logístico</h1>
+      <p class="subtitle">Acompanhamento de atrasos, regiões críticas e desempenho das transportadoras.</p>
+    </div>
+    <div class="status-card">
+      <span class="pulse"></span>
+      <div>
+        <strong>Atualização em tempo real</strong>
+        <small>Base didática consolidada</small>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="filters card">
+      <div class="filter-group">
+        <label for="transportadoraFilter">Transportadora</label>
+        <select id="transportadoraFilter">
+          <option value="todas">Todas</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="regiaoFilter">Região</label>
+        <select id="regiaoFilter">
+          <option value="todas">Todas</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="statusFilter">Status</label>
+        <select id="statusFilter">
+          <option value="todos">Todos</option>
+          <option value="atrasada">Atrasadas</option>
+          <option value="no prazo">No prazo / adiantadas</option>
+        </select>
+      </div>
+
+      <button id="resetFilters" class="btn">Limpar filtros</button>
+    </section>
+
+    <section class="kpis">
+      <article class="kpi card neutral">
+        <span>📋 Total de entregas</span>
+        <strong id="totalEntregas">0</strong>
+        <small>Registros analisados</small>
+      </article>
+      <article class="kpi card warning">
+        <span>⚠️ Entregas atrasadas</span>
+        <strong id="totalAtrasadas">0</strong>
+        <small id="percentAtraso">0% do total</small>
+      </article>
+      <article class="kpi card info">
+        <span>⏳ Média de atraso</span>
+        <strong id="mediaAtraso">0 dias</strong>
+        <small>Considerando apenas atrasadas</small>
+      </article>
+      <article class="kpi card success">
+        <span>🔴 Maior atraso</span>
+        <strong id="maiorAtraso">0 dias</strong>
+        <small id="entregaCritica">Sem ocorrência</small>
+      </article>
+    </section>
+
+    <section class="grid two-columns">
+      <article class="card chart-card">
+        <div class="section-title">
+          <div>
+            <h2>🚚 Atrasos por transportadora</h2>
+            <p>Compara a quantidade de entregas atrasadas por empresa.</p>
+          </div>
+        </div>
+        <canvas id="transportadoraChart"></canvas>
+      </article>
+
+      <article class="card chart-card">
+        <div class="section-title">
+          <div>
+            <h2>🌎 Análise por região</h2>
+            <p>Mostra onde estão concentrados os problemas operacionais.</p>
+          </div>
+        </div>
+        <div class="chart-area">
+          <canvas id="regiaoChart"></canvas>
+          <div id="regiaoEmptyState" class="empty-chart hidden">Sem atrasos acumulados para os filtros atuais.</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid two-columns">
+      <article class="card">
+        <div class="section-title">
+          <div>
+            <h2>📊 Ranking de prioridade</h2>
+            <p>Entregas ordenadas pelo maior atraso em dias.</p>
+          </div>
+          <span class="badge">priorização</span>
+        </div>
+        <div id="rankingList" class="ranking-list"></div>
+      </article>
+
+      <article class="card">
+        <div class="section-title">
+          <div>
+            <h2>🚨 Alertas automáticos</h2>
+            <p>Destaques rápidos para apoiar tomada de decisão.</p>
+          </div>
+          <span class="badge red">alertas</span>
+        </div>
+        <div id="alertsBox" class="alerts"></div>
+      </article>
+    </section>
+
+    <section class="card table-card">
+      <div class="section-title table-title">
+        <div>
+          <h2>📑 Entregas monitoradas</h2>
+          <p>Atrasada quando <strong>dias_reais &gt; prazo_dias</strong>.</p>
+        </div>
+        <input id="searchInput" type="search" placeholder="Buscar por id, região ou transportadora..." />
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="id">ID <span class="sort-indicator"></span></th>
+              <th data-sort="transportadora">Transportadora <span class="sort-indicator"></span></th>
+              <th data-sort="regiao">Região <span class="sort-indicator"></span></th>
+              <th data-sort="prazo">Prazo <span class="sort-indicator"></span></th>
+              <th data-sort="diasReais">Dias reais <span class="sort-indicator"></span></th>
+              <th data-sort="atraso">Atraso <span class="sort-indicator"></span></th>
+              <th data-sort="status">Status <span class="sort-indicator"></span></th>
+              <th data-sort="prioridade">Prioridade <span class="sort-indicator"></span></th>
+            </tr>
+          </thead>
+          <tbody id="deliveryTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Dashboard desenvolvido em HTML, CSS e JavaScript para o Desafio dos Dados.</p>
+  </footer>
+
+  <script>
+    (function() {
+      // Dados de exemplo (não alterei a lógica, apenas os dados)
+      const dados = [
+        { id: 101, transportadora: 'Loggi', regiao: 'Sudeste', prazo: 3, diasReais: 5 },
+        { id: 102, transportadora: 'TransBrasil', regiao: 'Nordeste', prazo: 5, diasReais: 7 },
+        { id: 103, transportadora: 'Rápido Norte', regiao: 'Norte', prazo: 7, diasReais: 10 },
+        { id: 104, transportadora: 'Loggi', regiao: 'Sul', prazo: 2, diasReais: 2 },
+        { id: 105, transportadora: 'Expresso Central', regiao: 'Centro-Oeste', prazo: 4, diasReais: 3 },
+        { id: 106, transportadora: 'TransBrasil', regiao: 'Sudeste', prazo: 4, diasReais: 6 },
+        { id: 107, transportadora: 'Rápido Norte', regiao: 'Nordeste', prazo: 6, diasReais: 8 },
+        { id: 108, transportadora: 'Loggi', regiao: 'Norte', prazo: 5, diasReais: 9 },
+        { id: 109, transportadora: 'Expresso Central', regiao: 'Sul', prazo: 3, diasReais: 2 },
+        { id: 110, transportadora: 'TransBrasil', regiao: 'Centro-Oeste', prazo: 6, diasReais: 10 },
+      ];
+
+      // Estado
+      let entregas = dados.map(d => ({
+        ...d,
+        atraso: Math.max(0, d.diasReais - d.prazo),
+        status: d.diasReais > d.prazo ? 'atrasada' : 'no prazo',
+        prioridade: d.diasReais - d.prazo > 3 ? 'alta' : (d.diasReais - d.prazo > 0 ? 'média' : 'normal')
+      }));
+
+      // Elementos
+      const transportadoraFilter = document.getElementById('transportadoraFilter');
+      const regiaoFilter = document.getElementById('regiaoFilter');
+      const statusFilter = document.getElementById('statusFilter');
+      const resetBtn = document.getElementById('resetFilters');
+      const searchInput = document.getElementById('searchInput');
+      const tableBody = document.getElementById('deliveryTable');
+      const totalEntregasEl = document.getElementById('totalEntregas');
+      const totalAtrasadasEl = document.getElementById('totalAtrasadas');
+      const percentAtrasoEl = document.getElementById('percentAtraso');
+      const mediaAtrasoEl = document.getElementById('mediaAtraso');
+      const maiorAtrasoEl = document.getElementById('maiorAtraso');
+      const entregaCriticaEl = document.getElementById('entregaCritica');
+      const rankingListEl = document.getElementById('rankingList');
+      const alertsBoxEl = document.getElementById('alertsBox');
+
+      let currentSort = { field: null, asc: true };
+
+      // Preencher filtros
+      const transportadoras = [...new Set(entregas.map(e => e.transportadora))];
+      const regioes = [...new Set(entregas.map(e => e.regiao))];
+      transportadoras.forEach(t => transportadoraFilter.innerHTML += `<option value="${t}">${t}</option>`);
+      regioes.forEach(r => regiaoFilter.innerHTML += `<option value="${r}">${r}</option>`);
+
+      // Filtrar dados
+      function getFilteredData() {
+        const t = transportadoraFilter.value;
+        const r = regiaoFilter.value;
+        const s = statusFilter.value;
+        let filtradas = entregas;
+        if (t !== 'todas') filtradas = filtradas.filter(e => e.transportadora === t);
+        if (r !== 'todas') filtradas = filtradas.filter(e => e.regiao === r);
+        if (s === 'atrasada') filtradas = filtradas.filter(e => e.status === 'atrasada');
+        else if (s === 'no prazo') filtradas = filtradas.filter(e => e.status === 'no prazo');
+
+        const searchTerm = searchInput.value.toLowerCase();
+        if (searchTerm) {
+          filtradas = filtradas.filter(e =>
+            e.id.toString().includes(searchTerm) ||
+            e.transportadora.toLowerCase().includes(searchTerm) ||
+            e.regiao.toLowerCase().includes(searchTerm)
+          );
+        }
+        return filtradas;
+      }
+
+      // Atualizar KPIs
+      function updateKPIs(data) {
+        const total = data.length;
+        const atrasadas = data.filter(e => e.status === 'atrasada');
+        const totalAtrasadas = atrasadas.length;
+        totalEntregasEl.textContent = total;
+        totalAtrasadasEl.textContent = totalAtrasadas;
+        percentAtrasoEl.textContent = total ? ((totalAtrasadas / total) * 100).toFixed(1) + '% do total' : '0% do total';
+
+        if (atrasadas.length) {
+          const media = (atrasadas.reduce((acc, e) => acc + e.atraso, 0) / atrasadas.length).toFixed(1);
+          mediaAtrasoEl.textContent = media + ' dias';
+          const maior = Math.max(...atrasadas.map(e => e.atraso));
+          maiorAtrasoEl.textContent = maior + ' dias';
+          const critica = atrasadas.find(e => e.atraso === maior);
+          entregaCriticaEl.textContent = critica ? `Entrega #${critica.id} (${critica.transportadora})` : 'Sem ocorrência';
+        } else {
+          mediaAtrasoEl.textContent = '0 dias';
+          maiorAtrasoEl.textContent = '0 dias';
+          entregaCriticaEl.textContent = 'Sem ocorrência';
+        }
+      }
+
+      // Renderizar tabela
+      function renderTable(data) {
+        tableBody.innerHTML = '';
+        if (!data.length) {
+          tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:2rem;">Nenhuma entrega encontrada.</td></tr>';
+          return;
+        }
+        data.forEach(e => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td><strong>#${e.id}</strong></td>
+            <td>${e.transportadora}</td>
+            <td>${e.regiao}</td>
+            <td>${e.prazo} dias</td>
+            <td>${e.diasReais} dias</td>
+            <td>${e.atraso} ${e.atraso === 1 ? 'dia' : 'dias'}</td>
+            <td><span class="status-badge ${e.status === 'atrasada' ? 'status-atrasada' : 'status-no-prazo'}">${e.status === 'atrasada' ? '⏰ Atrasada' : '✅ No prazo'}</span></td>
+            <td class="prioridade-${e.prioridade === 'alta' ? 'alta' : ''}">${e.prioridade === 'alta' ? '🔴 Alta' : e.prioridade === 'média' ? '🟡 Média' : '🟢 Normal'}</td>
+          `;
+          tableBody.appendChild(row);
+        });
+      }
+
+      // Ranking
+      function renderRanking(data) {
+        const atrasadas = data.filter(e => e.status === 'atrasada').sort((a,b) => b.atraso - a.atraso).slice(0, 5);
+        rankingListEl.innerHTML = '';
+        if (!atrasadas.length) {
+          rankingListEl.innerHTML = '<p style="color: #666; font-style:italic;">Nenhuma entrega atrasada no momento.</p>';
+          return;
+        }
+        atrasadas.forEach(e => {
+          const item = document.createElement('div');
+          item.className = 'ranking-item';
+          item.innerHTML = `
+            <div class="info">
+              <span class="id">Entrega #${e.id}</span>
+              <span class="meta">${e.transportadora} · ${e.regiao}</span>
+            </div>
+            <span class="atraso-dias">${e.atraso} ${e.atraso === 1 ? 'dia' : 'dias'}</span>
+          `;
+          rankingListEl.appendChild(item);
+        });
+      }
+
+      // Alertas
+      function renderAlerts(data) {
+        const atrasadas = data.filter(e => e.status === 'atrasada');
+        const criticas = atrasadas.filter(e => e.atraso >= 4);
+        alertsBoxEl.innerHTML = '';
+        if (criticas.length) {
+          criticas.forEach(e => {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert-item';
+            alertDiv.innerHTML = `<strong>⚠️ Urgente:</strong> Entrega #${e.id} está com <strong>${e.atraso} dias</strong> de atraso (${e.regiao}).`;
+            alertsBoxEl.appendChild(alertDiv);
+          });
+        } else if (atrasadas.length) {
+          alertsBoxEl.innerHTML = '<div class="alert-item">🟡 Existem atrasos, mas nenhum com mais de 3 dias.</div>';
+        } else {
+          alertsBoxEl.innerHTML = '<div style="color:#0d9488; font-weight:500;">✅ Nenhuma entrega atrasada no momento.</div>';
+        }
+      }
+
+      // Gráficos
+      const ctx1 = document.getElementById('transportadoraChart').getContext('2d');
+      let transportadoraChart = new Chart(ctx1, {
+        type: 'bar',
+        data: { labels: [], datasets: [{ label: 'Atrasadas', data: [], backgroundColor: [], borderColor: [], borderWidth: 1 }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+
+      const ctx2 = document.getElementById('regiaoChart').getContext('2d');
+      let regiaoChart = new Chart(ctx2, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Atrasos acumulados (dias)', data: [], borderColor: '#b91c1c', backgroundColor: 'rgba(185,28,28,0.1)', tension: 0.3, fill: true }] },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+
+      function updateCharts(data) {
+        const atrasadas = data.filter(e => e.status === 'atrasada');
+        // Transportadora
+        const porTransp = {};
+        atrasadas.forEach(e => { porTransp[e.transportadora] = (porTransp[e.transportadora] || 0) + 1; });
+        const transpLabels = Object.keys(porTransp);
+        const transpData = Object.values(porTransp);
+        const colors = transpLabels.map((_, i) => {
+          const palette = ['#c44f34', '#d97706', '#b45389', '#0d9488', '#4f46e5'];
+          return palette[i % palette.length];
+        });
+        transportadoraChart.data.labels = transpLabels;
+        transportadoraChart.data.datasets[0].data = transpData;
+        transportadoraChart.data.datasets[0].backgroundColor = colors;
+        transportadoraChart.data.datasets[0].borderColor = colors;
+        transportadoraChart.update();
+
+        // Região (atrasos acumulados em dias)
+        const porRegiao = {};
+        atrasadas.forEach(e => { porRegiao[e.regiao] = (porRegiao[e.regiao] || 0) + e.atraso; });
+        const regiaoLabels = Object.keys(porRegiao);
+        const regiaoData = Object.values(porRegiao);
+        regiaoChart.data.labels = regiaoLabels;
+        regiaoChart.data.datasets[0].data = regiaoData;
+        regiaoChart.update();
+
+        const emptyState = document.getElementById('regiaoEmptyState');
+        if (atrasadas.length === 0) {
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+        }
+      }
+
+      // Ordenação
+      function sortData(data) {
+        if (!currentSort.field) return data;
+        return [...data].sort((a, b) => {
+          let valA = a[currentSort.field];
+          let valB = b[currentSort.field];
+          if (typeof valA === 'string') valA = valA.toLowerCase();
+          if (typeof valB === 'string') valB = valB.toLowerCase();
+          if (valA < valB) return currentSort.asc ? -1 : 1;
+          if (valA > valB) return currentSort.asc ? 1 : -1;
+          return 0;
+        });
+      }
+
+      // Atualização geral
+      function updateAll() {
+        let filtered = getFilteredData();
+        filtered = sortData(filtered);
+        renderTable(filtered);
+        updateKPIs(filtered);
+        renderRanking(filtered);
+        renderAlerts(filtered);
+        updateCharts(filtered);
+      }
+
+      // Eventos
+      transportadoraFilter.addEventListener('change', updateAll);
+      regiaoFilter.addEventListener('change', updateAll);
+      statusFilter.addEventListener('change', updateAll);
+      resetBtn.addEventListener('click', () => {
+        transportadoraFilter.value = 'todas';
+        regiaoFilter.value = 'todas';
+        statusFilter.value = 'todos';
+        searchInput.value = '';
+        updateAll();
+      });
+
+      searchInput.addEventListener('input', updateAll);
+
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const field = th.dataset.sort;
+          if (currentSort.field === field) {
+            currentSort.asc = !currentSort.asc;
+          } else {
+            currentSort.field = field;
+            currentSort.asc = true;
+          }
+          updateAll();
+        });
+      });
+
+      // Inicial
+      updateAll();
+    })();
+  </script>
+</body>
+</html>
